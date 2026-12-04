@@ -9,8 +9,10 @@
       "distribution": "internal"
     },
     "preview": {
-      "distribution": "internal"
-    },
+      "distribution": "internal",
+      "android": { "buildType": "apk" },
+      "env": { "EXPO_PUBLIC_API_URL": "https://lucas-nucbox-g2.tail3ef553.ts.net" }
+},
     "production": {
       "autoIncrement": true
     }
