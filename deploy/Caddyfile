@@ -1,0 +1,26 @@
+# Proxy único do Casal Financeiro, atrás do Tailscale Serve (que já faz o HTTPS).
+#   /api/* e /health -> API Spring Boot
+#   todo o resto     -> site web estático (PWA)
+:80 {
+    encode zstd gzip
+
+    @api path /api/* /health
+    handle @api {
+        reverse_proxy api:9095
+    }
+
+    handle {
+        root * /srv
+        @static path /_next/static/*
+        header @static Cache-Control "public, max-age=31536000, immutable"
+        try_files {path} {path}/index.html /index.html
+        file_server
+    }
+
+    header {
+        X-Content-Type-Options nosniff
+        X-Frame-Options DENY
+        Referrer-Policy strict-origin-when-cross-origin
+        -Server
+    }
+}

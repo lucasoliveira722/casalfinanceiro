@@ -1,6 +1,7 @@
 import { fetchAuthSession } from "aws-amplify/auth";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://3.80.132.177";
+// Vazio = mesma origem: o Caddy repassa /api para o backend (sem CORS).
+const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "";
 const EXPENSES_URL = `${API_BASE}/api/expenses`;
 
 export interface Expense {

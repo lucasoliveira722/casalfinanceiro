@@ -1,0 +1,67 @@
+# Casal Financeiro no mini-PC: PostgreSQL + API + web (Caddy)
+#   cp .env.example .env   (preencha) ; docker compose up -d --build
+#
+# Publicação: o Tailscale Serve aponta para o Caddy (127.0.0.1:8090):
+#   sudo tailscale serve --bg 8090
+# O Caddy serve o site e repassa /api e /health para a API.
+# Nada aqui escuta fora do próprio mini-PC; o banco não tem porta no host.
+name: casalfinanceiro
+
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: casalfinanceiro
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - interna
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d casalfinanceiro"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: ../backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/casalfinanceiro
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      CORS_ORIGINS: ${CORS_ORIGINS}
+      SPRING_PROFILES_ACTIVE: prod
+    ports:
+      # Acesso direto à API só no próprio mini-PC (diagnóstico)
+      - "127.0.0.1:9095:9095"
+    networks:
+      - interna   # banco
+      - externa   # internet (Cognito) e Caddy
+
+  web:
+    build:
+      context: "../frontend - web"
+    restart: unless-stopped
+    depends_on:
+      - api
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    ports:
+      - "127.0.0.1:8090:80"
+    networks:
+      - externa
+
+volumes:
+  pgdata:
+
+networks:
+  interna:
+    internal: true   # sem internet nem acesso do host
+  externa:
