@@ -1,11 +1,9 @@
 "use client";
 
-import { configureAmplify } from "@/src/lib/amplify";
+import { AppShell } from "@/src/components/AppShell";
 import { createExpense, updateExpense } from "@/src/services/expenseService";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-
-configureAmplify();
 
 function AddForm() {
   const router = useRouter();
@@ -58,7 +56,7 @@ function AddForm() {
       } else {
         await createExpense(dto);
       }
-      router.replace("/");
+      router.replace("/expenses");
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Não foi possível conectar à API.");
     } finally {
@@ -67,118 +65,98 @@ function AddForm() {
   }
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--bg)", padding: "24px 20px" }}>
-      <div style={{ maxWidth: 500, margin: "0 auto" }}>
+    <div style={{ padding: "32px 32px 60px", maxWidth: 520 }}>
+      <h1 style={{ fontSize: 28, fontWeight: 700, margin: "0 0 32px", letterSpacing: -0.5 }}>
+        {isEdit ? "Editar Gasto" : "Novo Gasto"}
+      </h1>
 
-        {/* Header */}
-        <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 32 }}>
-          <button
-            onClick={() => router.back()}
-            style={{
-              width: 40, height: 40, borderRadius: 10, border: "none",
-              background: "var(--primary-light)", cursor: "pointer",
-              fontSize: 18, color: "var(--primary)",
-              display: "flex", alignItems: "center", justifyContent: "center",
-            }}
+      <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+        <div>
+          <label className="label-upper">Visibilidade</label>
+          <select
+            className="input-glass"
+            value={visibility}
+            onChange={(e) => setVisibility(e.target.value)}
           >
-            ←
-          </button>
-          <h1 style={{ fontSize: 26, fontWeight: 700, margin: 0, letterSpacing: -0.5 }}>
-            {isEdit ? "Editar Gasto" : "Novo Gasto"}
-          </h1>
+            <option value="SHARED">Compartilhado (Casal)</option>
+            <option value="PERSONAL">Apenas Meu (Pessoal)</option>
+          </select>
         </div>
 
-        <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-          {/* Visibility */}
-          <div>
-            <label className="label-upper">Visibilidade</label>
-            <select
-              className="input-glass"
-              value={visibility}
-              onChange={(e) => setVisibility(e.target.value)}
-            >
-              <option value="SHARED">Compartilhado (Casal)</option>
-              <option value="PERSONAL">Apenas Meu (Pessoal)</option>
-            </select>
-          </div>
+        <div>
+          <label className="label-upper">Descrição</label>
+          <input
+            className="input-glass"
+            type="text"
+            placeholder="Ex: Mercado, Lanche..."
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+          />
+        </div>
 
-          {/* Description */}
-          <div>
-            <label className="label-upper">Descrição</label>
-            <input
-              className="input-glass"
-              type="text"
-              placeholder="Ex: Mercado, Lanche..."
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-          </div>
+        <div>
+          <label className="label-upper">Valor Total (R$)</label>
+          <input
+            className="input-glass"
+            type="number"
+            step="0.01"
+            min="0"
+            placeholder="0,00"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+          />
+        </div>
 
-          {/* Amount */}
+        <div>
+          <label className="label-upper">Tipo de Gasto</label>
+          <select
+            className="input-glass"
+            value={expenseType}
+            onChange={(e) => setExpenseType(e.target.value)}
+          >
+            <option value="SINGLE">Único (Ex: Mercado)</option>
+            <option value="INSTALLMENT">Parcelamento</option>
+            <option value="RECURRING">Permanente (Ex: Luz, Internet)</option>
+          </select>
+        </div>
+
+        {expenseType === "INSTALLMENT" && (
           <div>
-            <label className="label-upper">Valor Total (R$)</label>
+            <label className="label-upper">Número de Parcelas</label>
             <input
               className="input-glass"
               type="number"
-              step="0.01"
-              min="0"
-              placeholder="0,00"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
+              min="2"
+              placeholder="Ex: 12"
+              value={installments}
+              onChange={(e) => setInstallments(e.target.value)}
             />
           </div>
+        )}
 
-          {/* Expense type */}
-          <div>
-            <label className="label-upper">Tipo de Gasto</label>
-            <select
-              className="input-glass"
-              value={expenseType}
-              onChange={(e) => setExpenseType(e.target.value)}
-            >
-              <option value="SINGLE">Único (Ex: Mercado)</option>
-              <option value="INSTALLMENT">Parcelamento</option>
-              <option value="RECURRING">Permanente (Ex: Luz, Internet)</option>
-            </select>
-          </div>
+        {error && (
+          <p style={{ color: "var(--danger)", fontSize: 13, margin: 0 }}>{error}</p>
+        )}
 
-          {/* Installments (conditional) */}
-          {expenseType === "INSTALLMENT" && (
-            <div>
-              <label className="label-upper">Número de Parcelas</label>
-              <input
-                className="input-glass"
-                type="number"
-                min="2"
-                placeholder="Ex: 12"
-                value={installments}
-                onChange={(e) => setInstallments(e.target.value)}
-              />
-            </div>
-          )}
-
-          {error && (
-            <p style={{ color: "var(--danger)", fontSize: 13, margin: 0 }}>{error}</p>
-          )}
-
-          <button
-            className="btn-primary"
-            type="submit"
-            disabled={loading}
-            style={{ marginTop: 8 }}
-          >
-            {loading ? "Salvando..." : isEdit ? "✓ Atualizar Despesa" : "✓ Salvar Despesa"}
-          </button>
-        </form>
-      </div>
+        <button
+          className="btn-primary"
+          type="submit"
+          disabled={loading}
+          style={{ marginTop: 8 }}
+        >
+          {loading ? "Salvando..." : isEdit ? "✓ Atualizar Despesa" : "✓ Salvar Despesa"}
+        </button>
+      </form>
     </div>
   );
 }
 
 export default function AddPage() {
   return (
-    <Suspense>
-      <AddForm />
-    </Suspense>
+    <AppShell>
+      <Suspense>
+        <AddForm />
+      </Suspense>
+    </AppShell>
   );
 }
